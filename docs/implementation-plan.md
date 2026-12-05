@@ -23,7 +23,7 @@ and checks what the virtual drums show.
 - **Firmware is fetched, never patched.** A pinned ref of the firmware repository is fetched at build time. Build
   identity (ref, dirty state, defines, shim digest) is recorded in `build-info.json`.
 - **Linux builds run in Docker.** Windows hosts use the development container.
-- **Names.** Python package `split_flap_emulator`, command-line tool `sfemu`.
+- **Names.** Python package `split_flap_emulator`, command-line tool `sfemu`, container image `split-flap-emulator`.
 
 ## Repository layout (target)
 
@@ -155,12 +155,19 @@ Workflow `name:` values are grouped by function, so they sort together in the Ac
 | CI / Nightly | `ci-nightly.yml` | Soak, fault matrix, firmware head | cron |
 | Security / CodeQL | `security-codeql.yml` | C and Python analysis | PR, weekly |
 | Security / Dependencies | `security-dependencies.yml` | Dependency review | PR |
-| Release / Gate | `release-gate.yml` | Released firmware binaries in QEMU mode | tag, manual |
-| Release / Container | `release-container.yml` | Publish the image through the `release` environment | tag |
-| Release / GitHub Release | `release-github.yml` | Create the release and notes | tag |
-| Release / Tag | `release-tag.yml` | Manual only: create the `v*` tag after environment approval | manual |
+| Release / Gate | `release-gate.yml` | Released firmware binaries in QEMU mode; needs approval in the `release` environment | tag push |
+| Release / Container | `release-container.yml` | Publish the image to GHCR | after the gate passes |
+| Release / GitHub Release | `release-github.yml` | Create the release and notes | after the gate passes |
 
 Required status checks on `main` are added to the branch ruleset by the maintainer once these workflows exist.
+
+## Releases
+
+- The maintainer creates and pushes a semantic-version tag locally (`vX.Y.Z`, or `vX.Y.Z-rc.N` for a release
+  candidate). Only repository admins can create `v*` tags.
+- Pushing the tag starts Release / Gate. It runs in the `release` environment, whose only approver is the repository
+  admin. Nothing is published until that approval is given and the gate passes.
+- No workflow creates tags or releases without that approval.
 
 ## Conventions for every issue
 
@@ -171,7 +178,11 @@ Required status checks on `main` are added to the branch ruleset by the maintain
 
 ## Open decisions
 
-- Whether `Release / Tag` exists, or tags are created locally.
-- Tag scheme (`vX.Y.Z` assumed) and which checks become required on `main`.
-- Container image name (the Python package name is settled).
+- Which checks become required on `main`.
 - Whether the bridge board is emulated or treated as a plain wire (current plan: a wire).
+
+## Settled decisions
+
+- Tags are created locally by the maintainer, with semantic versioning (`vX.Y.Z`).
+- Only the repository admin approves the release gate.
+- Container image: `ghcr.io/drewferg11/split-flap-emulator`. Python package: `split_flap_emulator`. CLI: `sfemu`.
