@@ -15,6 +15,7 @@ add_library(sfemu_core STATIC
     hub.c
     motor.c
     drum.c
+    current.c
 )
 target_include_directories(sfemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -64,6 +65,9 @@ sfemu_add_c_test(test-motor tests/test-motor.c)
 
 # Drum mechanics: encoder, hall, flaps, backlash and slip (plan phase P3.2).
 sfemu_add_c_test(test-drum tests/test-drum.c)
+
+# Current sense: bench table, stall and jam (plan phase P3.3).
+sfemu_add_c_test(test-current tests/test-current.c)
 
 # The lockstep cost spike (plan phase P2.4): an on-demand measurement
 # executable, deliberately not a ctest suite - it runs tens of seconds at the
