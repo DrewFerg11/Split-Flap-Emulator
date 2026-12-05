@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "split_flap_emulator"
+description = "Runs the real split-flap controller and module firmware against a model of the display hardware"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-2.0-only"
+keywords = ["split-flap", "emulator", "firmware", "hardware-in-the-loop"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Embedded Systems",
+    "Topic :: Software Development :: Testing",
+    "Topic :: System :: Emulators",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/DrewFerg11/split-flap-emulator"
+Issues = "https://github.com/DrewFerg11/split-flap-emulator/issues"
+Source = "https://github.com/DrewFerg11/split-flap-emulator"
+
+[project.scripts]
+sfemu = "split_flap_emulator.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.12",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools_scm]
+# Version is derived from git tags (vX.Y.Z). A working copy without tags gets
+# a development version, and an archive without .git falls back to 0.0.0.
+fallback_version = "0.0.0"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
