@@ -18,9 +18,13 @@
 #include <time.h>
 #include <unistd.h>
 
-/* Messages drained per client per service round; leftovers wait for the next
- * round so one chatty client cannot starve the others. */
-#define SFEMU_MAX_DISPATCH_PER_ROUND 8
+/* Reports dispatched per readable client per service round. Draining a
+ * readable socket matters for more than fairness: a module that reports a
+ * burst per grant (bus-rate pacing) keeps making progress only while the hub
+ * drains its reports, so stopping early turns backpressure into a deadlock
+ * against the bounded socketpair buffer. Per-socket drains still run in
+ * client index order, which keeps arrival order deterministic. */
+#define SFEMU_MAX_DRAIN_PER_ROUND 1024
 /* Slice, in milliseconds, for bounded waits. */
 #define SFEMU_WAIT_SLICE_MS 5
 
@@ -120,10 +124,19 @@ int sfemu_hub_add_program(sfemu_hub *hub, const char *uid, const char *program,
 
 static int write_all(int fd, const uint8_t *data, size_t size) {
   size_t written = 0;
+  int waited_ms = 0;
   while (written < size) {
     ssize_t sent = write(fd, data + written, size - written);
     if (sent < 0) {
       if (errno == EINTR) {
+        continue;
+      }
+      if (errno == EAGAIN && waited_ms < 2000) {
+        /* A full send buffer is transient (the module is mid-burst); wait
+         * for writability instead of failing the grant. */
+        struct pollfd writable = {fd, POLLOUT, 0};
+        poll(&writable, 1, 20);
+        waited_ms += 20;
         continue;
       }
       return -1;
@@ -215,6 +228,9 @@ static int client_dispatch_frame(sfemu_hub *hub, sfemu_hub_client *client) {
   uint32_t size = 0;
   int64_t time_ns = 0;
   if (sfemu_proto_decode_header(client->inbuf, &type, &size, &time_ns) != 0) {
+    uint32_t first_word = sfemu_proto_decode_u32(client->inbuf);
+    fprintf(stderr, "hub-debug: undecodable frame, first word=%u inlen=%zu\n", first_word,
+            client->inlen);
     return -1;
   }
   if (client->inlen < SFEMU_PROTOCOL_HEADER_SIZE + (size_t)size) {
@@ -246,37 +262,51 @@ static int client_dispatch_frame(sfemu_hub *hub, sfemu_hub_client *client) {
  * Returns messages handled, 0 when nothing was pending, -1 on error. */
 static int client_read_step(sfemu_hub *hub, size_t index) {
   sfemu_hub_client *client = &hub->clients[index];
-  uint8_t scratch[SFEMU_INBUF_SIZE];
-
-  ssize_t received = recv(client->socket, scratch, sizeof(scratch), 0);
-  if (received < 0) {
-    if (errno == EINTR || errno == EAGAIN) {
-      return 0;
-    }
-    return -1;
-  }
-  if (received == 0) {
-    /* EOF: the client has gone; the reaper confirms the process exit. */
-    client->alive = 0;
-    client_close_socket(client);
-    return 0;
-  }
-
-  size_t space = SFEMU_INBUF_SIZE - client->inlen;
-  size_t take = (size_t)received < space ? (size_t)received : space;
-  memcpy(client->inbuf + client->inlen, scratch, take);
-  client->inlen += take;
-
   int handled = 0;
-  while (handled < SFEMU_MAX_DISPATCH_PER_ROUND && client->inlen >= SFEMU_PROTOCOL_HEADER_SIZE) {
-    int progressed = client_dispatch_frame(hub, client);
-    if (progressed < 0) {
-      return -1;
+
+  /* The socket drains straight into the framing buffer, and complete frames
+   * dispatch as their bytes land, which frees space for the next read: no
+   * byte of a recv can ever be dropped, so the frame alignment survives any
+   * burst. The loop ends when the socket says nothing more is pending
+   * (EAGAIN, or a short read that is normally all of it). */
+  for (;;) {
+    while (handled < SFEMU_MAX_DRAIN_PER_ROUND && client->inlen >= SFEMU_PROTOCOL_HEADER_SIZE) {
+      int progressed = client_dispatch_frame(hub, client);
+      if (progressed < 0) {
+        return -1;
+      }
+      if (progressed == 0) {
+        break;
+      }
+      handled++;
     }
-    if (progressed == 0) {
+    if (handled >= SFEMU_MAX_DRAIN_PER_ROUND) {
       break;
     }
-    handled++;
+
+    size_t space = SFEMU_INBUF_SIZE - client->inlen;
+    if (space == 0) {
+      break; /* one partial frame fills the buffer: wait for dispatch room */
+    }
+    ssize_t received = recv(client->socket, client->inbuf + client->inlen, space, 0);
+    if (received < 0) {
+      if (errno == EINTR || errno == EAGAIN) {
+        break;
+      }
+      return -1;
+    }
+    if (received == 0) {
+      /* EOF: the client has gone; the reaper confirms the process exit. */
+      client->alive = 0;
+      client_close_socket(client);
+      break;
+    }
+    client->inlen += (size_t)received;
+    if ((size_t)received < space) {
+      /* A short read usually means nothing more is pending right now; the
+       * next readable round picks up the rest. */
+      break;
+    }
   }
   return handled;
 }
@@ -302,8 +332,11 @@ int sfemu_hub_service(sfemu_hub *hub, int timeout_ms) {
 
   int ready = poll(polls, (nfds_t)polled, timeout_ms);
   if (ready < 0) {
+    if (errno != EINTR) {
+      return -1;
+    }
     free(polls);
-    return errno == EINTR ? 0 : -1;
+    return 0;
   }
 
   /* Dispatch in client index order: under the lockstep protocol each grant
