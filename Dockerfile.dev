@@ -1,0 +1,39 @@
+# Development image for the emulator: the Linux toolchain that its build steps
+# run with, so they behave the same on a Windows host, in CI and in the
+# container. Usage goes through tools/dev.sh or tools/dev.ps1 (see
+# docs/development.md).
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        clang-format \
+        cmake \
+        curl \
+        git \
+        ninja-build \
+        pipx \
+        python3 \
+        python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# Tool installs go through pipx so the Ubuntu-owned system Python stays clean
+# (it is marked externally managed). Versions are pinned so image rebuilds
+# stay reproducible; CI and host installs take their floors from
+# pyproject.toml instead.
+# HOME points at /tmp so pip and git keep working for any caller user id, and
+# git ownership is resolved per run through the config environment variables
+# set by the wrapper scripts.
+ENV PIPX_HOME=/opt/pipx \
+    PIPX_BIN_DIR=/usr/local/bin \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HOME=/tmp
+
+RUN pipx install "platformio==6.1.19" \
+    && pipx install "ruff==0.17.6"
+
+WORKDIR /workspace
+CMD ["bash"]
