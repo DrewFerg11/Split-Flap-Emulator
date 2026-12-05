@@ -1,6 +1,8 @@
-# Static analysis over the emulator's sources. Python is analysed now; C joins
-# the same configuration when the C core lands (plan phase P2), with no
-# configuration change needed beyond autobuild compiling it.
+# Static analysis over the emulator's sources. Python is analysed from the
+# start. C joins this configuration when the C core lands (plan phase P2):
+# with its root CMakeLists.txt, CodeQL's C autobuild can then detect and build
+# it. Before that point an added c-cpp language would stall autobuild, which
+# detects build systems only at the repository root.
 name: Security / CodeQL
 
 on:
@@ -20,7 +22,7 @@ permissions:
 
 jobs:
   analyze:
-    name: analyze (python, c-cpp)
+    name: analyze (python)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -29,8 +31,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: github/codeql-action/init@3c3833e0f8c1c83d449a7478aa59c036a9165498 # v3.29.11
         with:
-          languages: python,c-cpp
-      # Compiles the tracked C sources for the analysis; a no-op until the C
-      # core exists.
+          languages: python
       - uses: github/codeql-action/autobuild@3c3833e0f8c1c83d449a7478aa59c036a9165498 # v3.29.11
       - uses: github/codeql-action/analyze@3c3833e0f8c1c83d449a7478aa59c036a9165498 # v3.29.11
