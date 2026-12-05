@@ -120,7 +120,14 @@ def cache_holds_commit(cache_git_dir: Path, commit: str) -> bool:
 
 
 def ensure_cache_repo(cache: Path, repository: str) -> None:
-    """Create the cache as a git repository with the pin's remote set."""
+    """Create the cache as a git repository with the pin's remote set.
+
+    The remove-and-re-add keeps the remote equal to the pin on every fresh
+    fetch path (the scheme check in load_pin runs before this argv is
+    built). The offline path never touches the remote: a cache built before
+    a pin's repository changed keeps serving its commit offline by design,
+    because the pin, not the remote config, is the source of truth there.
+    """
     cache.mkdir(parents=True, exist_ok=True)
     if not (cache / ".git").exists():
         run_git(["init", "--quiet"], cwd=cache)
@@ -169,6 +176,9 @@ def assert_clean_worktree(cache: Path, commit: str) -> None:
 def resolve_pinned(pin: dict, cache: Path) -> dict:
     """Resolve the pin through the cache, from network only when necessary."""
     commit = pin["commit"]
+    # Offline gate: a cached pin verifies without any remote contact. The
+    # pin's ref and repository are enforced only on the fresh-fetch path
+    # below; the cache path's guarantee is the commit object itself.
     if (cache / ".git").exists() and cache_holds_commit(cache / ".git", commit):
         # Offline path: the cached commit verifies without any remote contact.
         checkout_and_verify(cache, commit)
