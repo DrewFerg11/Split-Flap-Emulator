@@ -1,0 +1,7 @@
+---
+# C sources share this formatter config (checked by CI / Lint and the
+# development container). The 100-column limit matches the Python side's ruff
+# setting, so a mixed file diff stays readable; LLVM's coverage does the rest.
+BasedOnStyle: LLVM
+IndentWidth: 2
+ColumnLimit: 100

@@ -46,7 +46,10 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq clang-format
           }
-          sources="$(git ls-files '*.c' '*.cc' '*.cpp' '*.h' '*.hh' '*.hpp')"
+          # Vendored third-party code keeps its upstream formatting, so an
+          # upgrade stays a reviewable diff of upstream content only.
+          sources="$(git ls-files '*.c' '*.cc' '*.cpp' '*.h' '*.hh' '*.hpp' \
+            | grep -v '^core/tests/vendor/' || true)"
           if [ -n "$sources" ]; then
             # shellcheck disable=SC2086
             clang-format --dry-run --Werror $sources
