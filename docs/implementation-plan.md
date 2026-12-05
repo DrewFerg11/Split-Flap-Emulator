@@ -43,7 +43,7 @@ docs/                      Guides and architecture decision records
 ## Phases
 
 Dependencies: P0 first. P1 and P2 run in parallel. P3 and P4 follow P2. P5 needs P1, P3 and P4. P6 can start early
-against mock data. P7 follows P3, P4 and P6. P8 needs P1, P4, P5 and P6. P9 and P10 come last.
+against mock data. P7 follows P3, P4, P5 and P6. P8 needs P1, P4, P5 and P6. P9 and P10 come last.
 Items marked **[firmware repo]** change the firmware repository and are reviewed and merged by its maintainer.
 
 ### P0: Foundation
@@ -58,7 +58,8 @@ Items marked **[firmware repo]** change the firmware repository and are reviewed
 
 - P1.1 **[firmware repo]** Module hardware seam header (GPIO, encoder, PWM, ADC, UID, time, bus), designed together
   with the PY32 port.
-- P1.2 **[firmware repo]** Confirm the controller library compiles unchanged against the shims.
+- P1.2 **[firmware repo]** Document the controller library's hardware dependencies (the shim contract). Building it
+  against the shims is checked in P5.2.
 - P1.3 Firmware pin file, fetch script, local-checkout override. The fetched source is never patched.
 - P1.4 Build identity: `build-info.json` with firmware ref, dirty state, defines and shim digest.
 
@@ -148,7 +149,7 @@ Workflow `name:` values are grouped by function, so they sort together in the Ac
 | CI / Lint | `ci-lint.yml` | ruff, clang-format, actionlint | PR, push |
 | CI / Test | `ci-test.yml` | pytest (3.11 to 3.13), C tests with sanitizers | PR, push |
 | CI / Native | `ci-native.yml` | Build firmware at the pinned ref, run native scenarios | PR |
-| CI / QEMU Build | `ci-qemu-build.yml` | Build and cache QEMU | weekly, pin change |
+| CI / QEMU Build | `ci-qemu-build.yml` | Build and cache QEMU | weekly, PR and push (paths: `qemu/**`) |
 | CI / QEMU | `ci-qemu.yml` | QEMU-mode scenarios | PR (paths), nightly |
 | CI / Container | `ci-container.yml` | Build the image without publishing | PR |
 | CI / Labeler | `ci-labeler.yml` | Conventional Commit title check and labels | PR |
