@@ -10,6 +10,7 @@ __pycache__/
 build/
 dist/
 runs/
+cache/
 
 # Editors and OS
 .vscode/
