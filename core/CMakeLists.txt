@@ -8,10 +8,18 @@
 add_library(sfemu_core STATIC
     vclock.c
     protocol.c
+    json.c
+    hwconfig.c
+    rng.c
     equeue.c
     hub.c
 )
 target_include_directories(sfemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+# The loaders use libm (floor, isfinite); consumers inherit the dependency.
+if(UNIX)
+    target_link_libraries(sfemu_core PUBLIC m)
+endif()
 
 # Add a C test suite: one acutest executable per suite, one ctest test per
 # executable. sfemu_add_c_test(<name> <sources...>)
@@ -43,3 +51,8 @@ sfemu_add_c_test(test-hub tests/test-hub.c)
 target_compile_definitions(test-hub PRIVATE
     SFEMU_TEST_DUMMY_PATH="$<TARGET_FILE:dummy-module>"
 )
+
+# Seeded streams and the hardware-config loader, including its versioned
+# schema (plan phase P2.3).
+sfemu_add_c_test(test-rng tests/test-rng.c)
+sfemu_add_c_test(test-hwconfig tests/test-hwconfig.c)
