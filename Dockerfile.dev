@@ -2,7 +2,7 @@
 # run with, so they behave the same on a Windows host, in CI and in the
 # container. Usage goes through tools/dev.sh or tools/dev.ps1 (see
 # docs/development.md).
-FROM ubuntu:24.04
+FROM ubuntu:25.10
 
 ENV DEBIAN_FRONTEND=noninteractive
 
