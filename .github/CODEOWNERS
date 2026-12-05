@@ -1,2 +1,7 @@
 # Default ownership: the repository maintainer reviews every change.
 * @DrewFerg11
+
+# Workflow files are gated separately: a dependabot-style automated update or
+# an admin bypass on the default rule touches CI and security pipelines, so
+# that rule names the same owner explicitly.
+.github/workflows/ @DrewFerg11
