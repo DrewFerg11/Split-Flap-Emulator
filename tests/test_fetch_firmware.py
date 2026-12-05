@@ -162,6 +162,33 @@ def test_wrong_commit_fails_with_pin_error(tmp_path: Path) -> None:
     assert "pinned commit" in proc.stderr
 
 
+def test_pin_validation_rejects_option_shaped_refs(tmp_path: Path) -> None:
+    """A ref that git would read as a fetch option is a pin error, refused
+    before any git call runs."""
+    repo = tmp_path / "fixture"
+    head = make_fixture_repository(repo)
+    pin = write_pin(tmp_path / "firmware.json", str(repo), "--upload-pack=touch pwned", head)
+    proc = run_tool("--pin", str(pin), expect_exit=2)
+    assert "plain git ref name" in proc.stderr
+
+
+def test_pin_validation_rejects_helper_urls(tmp_path: Path) -> None:
+    """ext:: and friends never reach git's remote handling."""
+    repo = tmp_path / "fixture"
+    head = make_fixture_repository(repo)
+    pin = write_pin(tmp_path / "firmware.json", "ext::sh -c 'touch pwned'", "main", head)
+    proc = run_tool("--pin", str(pin), expect_exit=2)
+    assert "helper-shaped" in proc.stderr
+
+
+def test_pin_validation_rejects_unknown_schemes(tmp_path: Path) -> None:
+    repo = tmp_path / "fixture"
+    head = make_fixture_repository(repo)
+    pin = write_pin(tmp_path / "firmware.json", "weird://host/repo", "main", head)
+    proc = run_tool("--pin", str(pin), expect_exit=2)
+    assert "URL scheme" in proc.stderr
+
+
 def test_local_requires_a_git_checkout(tmp_path: Path) -> None:
     """A bare directory has no recordable identity, so --local refuses it."""
     empty = tmp_path / "not-a-repo"

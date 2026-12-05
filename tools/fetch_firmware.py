@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -66,6 +67,41 @@ def load_pin(pin_file: Path) -> dict:
         value = data.get(key)
         if not isinstance(value, str) or not value:
             raise FetchError(f"pin file misses a usable '{key}': {pin_file}")
+
+    # Git interpolates both values into argv (refs and repository URLs are
+    # command-line words), so anything git could read as an option or as a
+    # helper-scoped URL is command execution, not fetch configuration. The
+    # pin must name a real ref on a real remote: option-shaped and
+    # helper-shaped values are refused before any argv is built.
+    ref = data["ref"]
+    if ref.startswith("-") or "::" in ref or not re.fullmatch(r"[A-Za-z0-9._/-]+", ref):
+        raise FetchError(
+            f"'ref' {ref!r} is not a plain git ref name (option-like and "
+            "helper-shaped refs are refused): " + str(pin_file)
+        )
+    repository = data["repository"]
+    if repository.startswith("-") or "::" in repository:
+        raise FetchError(
+            f"'repository' {repository!r} uses an option-like or helper-shaped "
+            "URL form, which is refused: " + str(pin_file)
+        )
+    scheme_match = re.match(r"^([A-Za-z0-9+.-]+)://", repository)
+    if scheme_match is not None:
+        allowed = scheme_match.group(1) in {
+            "https",
+            "http",
+            "ssh",
+            "git+ssh",
+            "git",
+            "file",
+        }
+        if not allowed:
+            raise FetchError(
+                f"'repository' {repository!r} names a URL scheme outside the "
+                "allowed set (https, http, ssh, git+ssh, git, file): " + str(pin_file)
+            )
+    if any(character in repository for character in (chr(0), chr(13), chr(10), chr(9))):
+        raise FetchError(f"'repository' contains control characters: {pin_file}")
     commit = data["commit"].lower()
     if len(commit) != 40 or not set(commit) <= HEX_DIGITS:
         raise FetchError(f"'commit' is not a full 40-digit hex sha: {pin_file}")
@@ -229,6 +265,15 @@ def main(argv: list[str] | None = None) -> int:
             result = resolve_local(args.local, pin)
         else:
             result = resolve_pinned(pin, args.cache_dir)
+    except (UnicodeDecodeError, UnicodeEncodeError) as exc:
+        # Local git metadata that is not valid UTF-8 (an odd branch name or
+        # remote path) cannot be reported; the fetch itself is complete.
+        print(
+            "fetch_firmware: cannot report identity, git metadata is not "
+            f"decodable as UTF-8: {exc}",
+            file=sys.stderr,
+        )
+        return 2
     except FetchError as exc:
         print(f"fetch_firmware: {exc}", file=sys.stderr)
         return FetchError.exit_code
