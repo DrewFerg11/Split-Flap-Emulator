@@ -12,7 +12,8 @@ Build helper and verifier scripts:
 - `fetch_firmware.py` — fetches exactly the commit pinned in `firmware.json`
   into the cache, or records a `--local` checkout with its dirty state, and
   prints the resolved source as JSON for build identity (plan P1.3).
-
-A helper that generates `build-info.json` from that identity arrives with the
-implementation plan (`docs/implementation-plan.md`), phase P1.4.
+- `build_info.py` — generates `build-info.json` and the embeddable C header
+  from a fetch record, build defines, the compiler string, and digests of the
+  shims and C core trees, so a native binary and a run report can state and
+  cross-check what built them (plan P1.4).
 
