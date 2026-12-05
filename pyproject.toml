@@ -49,6 +49,9 @@ fallback_version = "0.0.0"
 line-length = 100
 src = ["src", "tests"]
 target-version = "py311"
+# Local artifact trees the tools own (the firmware cache, run reports) are not
+# linted: they are untracked working data, not repository Python.
+extend-exclude = ["cache", "runs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
