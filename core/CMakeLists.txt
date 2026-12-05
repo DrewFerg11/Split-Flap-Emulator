@@ -56,3 +56,13 @@ target_compile_definitions(test-hub PRIVATE
 # schema (plan phase P2.3).
 sfemu_add_c_test(test-rng tests/test-rng.c)
 sfemu_add_c_test(test-hwconfig tests/test-hwconfig.c)
+
+# The lockstep cost spike (plan phase P2.4): an on-demand measurement
+# executable, deliberately not a ctest suite - it runs tens of seconds at the
+# large sizes and never belongs in CI.
+add_executable(spike-lockstep spikes/lockstep.c)
+target_include_directories(spike-lockstep PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(spike-lockstep PRIVATE sfemu_core)
+target_compile_definitions(spike-lockstep PRIVATE
+    SFEMU_SPIKE_DUMMY_PATH="$<TARGET_FILE:dummy-module>"
+)
