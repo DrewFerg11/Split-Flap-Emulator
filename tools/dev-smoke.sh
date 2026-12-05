@@ -18,6 +18,10 @@ cmake --build build/toolchain-smoke
 ./build/toolchain-smoke/hello
 
 echo "== installing the package into build/venv"
+# The smoke test is a cold-path check: rebuild the environment every run
+# instead of upserting into a stale one (a reused venv can hide an interpreter
+# that no longer exists or an editable install pointing at an old checkout).
+rm -rf build/venv
 python3 -m venv build/venv
 build/venv/bin/pip install --quiet -e '.[dev]'
 
