@@ -1,0 +1,6 @@
+# Normalize all text to LF in the repository.
+* text=auto
+
+# POSIX shell scripts must keep LF endings: a CRLF script from a Windows
+# checkout breaks inside the Linux development container.
+*.sh text eol=lf

@@ -1,0 +1,9 @@
+# Keep the build context of Dockerfile.dev small. The image never copies the
+# working tree (commands operate on the /workspace mount at run time), so
+# excluding these only avoids uploading them on every wrapper invocation.
+.git/
+build/
+.venv/
+dist/
+runs/
+__pycache__/
