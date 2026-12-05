@@ -3,9 +3,14 @@
 # suites register through the helper below so every suite shares the include
 # paths and ctest registration.
 
-# Shared C core objects: every suite links this, and later phases (hub, model,
-# bus) append their sources to it.
-add_library(sfemu_core STATIC vclock.c)
+# Shared C core objects: every suite links this, and later phases append their
+# sources to it. The hub (and its wire protocol) is the POSIX-only part.
+add_library(sfemu_core STATIC
+    vclock.c
+    protocol.c
+    equeue.c
+    hub.c
+)
 target_include_directories(sfemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Add a C test suite: one acutest executable per suite, one ctest test per
@@ -28,3 +33,13 @@ sfemu_add_c_test(harness-check tests/harness-check.c)
 # Virtual clock: band-checked scaling, lockstep deadlines, reset semantics
 # (plan phase P2.1).
 sfemu_add_c_test(test-vclock tests/test-vclock.c)
+
+# World hub: deterministic event ordering, lockstep exchange across dummy
+# module processes, and the re-exec reset (plan phase P2.2).
+add_executable(dummy-module tests/dummy-module.c)
+target_include_directories(dummy-module PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(dummy-module PRIVATE sfemu_core)
+sfemu_add_c_test(test-hub tests/test-hub.c)
+target_compile_definitions(test-hub PRIVATE
+    SFEMU_TEST_DUMMY_PATH="$<TARGET_FILE:dummy-module>"
+)
