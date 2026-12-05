@@ -1,0 +1,22 @@
+# Fails a pull request that introduces known-vulnerable dependencies, or
+# dependencies with unacceptable licences, relative to its base branch.
+name: Security / Dependencies
+
+on:
+  pull_request:
+
+concurrency:
+  group: security-dependencies-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: dependency review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
