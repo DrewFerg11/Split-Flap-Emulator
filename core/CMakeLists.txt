@@ -13,6 +13,7 @@ add_library(sfemu_core STATIC
     rng.c
     equeue.c
     hub.c
+    motor.c
 )
 target_include_directories(sfemu_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -56,6 +57,9 @@ target_compile_definitions(test-hub PRIVATE
 # schema (plan phase P2.3).
 sfemu_add_c_test(test-rng tests/test-rng.c)
 sfemu_add_c_test(test-hwconfig tests/test-hwconfig.c)
+
+# Physical model: the DC motor and H-bridge (plan phase P3.1).
+sfemu_add_c_test(test-motor tests/test-motor.c)
 
 # The lockstep cost spike (plan phase P2.4): an on-demand measurement
 # executable, deliberately not a ctest suite - it runs tens of seconds at the
