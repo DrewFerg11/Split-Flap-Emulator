@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # GitHub Actions workflows (added by plan step P0.5 in .github/workflows/).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+
+  # Python package and dev-tool dependencies from pyproject.toml.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+
+  # Dockerfiles (Dockerfile.dev now; base images of later phases too).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
