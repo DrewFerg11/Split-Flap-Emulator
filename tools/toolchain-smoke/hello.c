@@ -6,6 +6,6 @@
  * real C core once that lands (implementation plan P2).
  */
 int main(void) {
-    printf("hello, split-flap emulator\n");
-    return 0;
+  printf("hello, split-flap emulator\n");
+  return 0;
 }
