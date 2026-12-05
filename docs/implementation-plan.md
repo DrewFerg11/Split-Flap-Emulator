@@ -179,7 +179,12 @@ Required status checks on `main` are added to the branch ruleset by the maintain
 ## Open decisions
 
 - Which checks become required on `main`.
-- Whether the bridge board is emulated or treated as a plain wire (current plan: a wire).
+
+## Out of scope
+
+- The bench bridge board (a spare module board used as a serial-to-RS-485 adapter). The emulator models the
+  production controller board, which has its own transceiver and drives the driver-enable and ENUM head pins.
+- Electrical emulation of the PCBs, the hardware CAD, and the display applications.
 
 ## Settled decisions
 
